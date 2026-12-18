@@ -1,0 +1,105 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><title>Emberfall</title><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Emberfall"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#07040c"></head><body>
+<meta charset="utf-8">
+<title>Emberfall</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap">
+<style>
+  /* Single-world arcade cabinet: the game screen is the page. Dark by design in both themes. */
+  :root {
+    --bg: #07040c;
+    --frame: #1c1428;
+    --frame-edge: #3a2a4a;
+    --ink: #d8c8f0;
+    --dim: #6a5a88;
+    --ember: #ffa040;
+    --pixel: 'Press Start 2P', ui-monospace, Menlo, monospace;
+    color-scheme: dark;
+  }
+  html, body { height: 100%; }
+  body {
+    background: radial-gradient(ellipse at 50% 30%, #1a1030 0%, var(--bg) 70%);
+    background-color: var(--bg);
+    color: var(--ink);
+    font-family: var(--pixel);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 12px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 12px;
+    box-sizing: border-box;
+    overflow: hidden;
+    user-select: none; -webkit-user-select: none;
+    touch-action: manipulation;
+  }
+  .cabinet {
+    background: var(--frame);
+    border: 2px solid var(--frame-edge);
+    box-shadow: 0 0 0 4px #0a0610, 0 20px 60px rgba(0,0,0,0.6), 0 0 80px rgba(255,140,60,0.08);
+    padding: 8px;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+  canvas {
+    display: block;
+    width: min(calc(100vw - 52px), calc((100dvh - 90px) * 256 / 240), 768px);
+    max-width: 100%;
+    aspect-ratio: 256 / 240;
+    height: auto;
+    image-rendering: pixelated;
+    background: #000;
+  }
+  canvas:focus { outline: 2px solid var(--ember); outline-offset: 2px; }
+  .hint { font-size: 8px; color: var(--dim); letter-spacing: 0.08em; text-align: center; line-height: 1.8; }
+  .touch { display: none; width: 100%; max-width: 520px; justify-content: space-between; align-items: center; gap: 12px; }
+  .pad { display: grid; grid-template-columns: repeat(3, 48px); grid-template-rows: repeat(3, 48px); gap: 2px; }
+  .btn {
+    font-family: var(--pixel); font-size: 10px; color: var(--ink);
+    background: #2a1e3a; border: 2px solid var(--frame-edge); border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .btn.on { background: #4a3466; border-color: var(--ember); }
+  .acts { display: grid; grid-template-columns: repeat(2, 60px); grid-template-rows: repeat(2, 56px); gap: 8px; }
+  .acts .btn { border-radius: 50%; }
+  .acts .a { background: #5a2a24; }
+  .small { grid-column: span 2; display: flex; gap: 8px; }
+  .small .btn { flex: 1; height: 32px; border-radius: 6px; font-size: 8px; }
+  @media (pointer: coarse) {
+    .touch { display: flex; }
+    .hint { display: none; }
+    canvas { width: min(calc(100vw - 52px), calc((100dvh - 260px) * 256 / 240)); }
+  }
+</style>
+
+<div class="cabinet"><canvas id="game" tabindex="0" aria-label="Emberfall game screen"></canvas></div>
+<div class="hint">ARROWS/WASD move · Z sword · X item · C swap item · ENTER pause · M music</div>
+<div class="touch" id="touch">
+  <div class="pad">
+    <span></span><div class="btn" data-k="up">▲</div><span></span>
+    <div class="btn" data-k="left">◀</div><span></span><div class="btn" data-k="right">▶</div>
+    <span></span><div class="btn" data-k="down">▼</div><span></span>
+  </div>
+  <div class="acts">
+    <div class="btn" data-k="b">X</div><div class="btn a" data-k="a">Z</div>
+    <div class="small"><div class="btn" data-k="c">SWAP</div><div class="btn" data-k="start">MENU</div></div>
+  </div>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/gfx.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/game.js"></script>
+<script>
+  document.getElementById('game').focus();
+  document.querySelectorAll('#touch .btn').forEach(b => {
+    const k = b.dataset.k;
+    const down = e => { e.preventDefault(); b.classList.add('on'); window.vkey(k, true); };
+    const up = e => { e.preventDefault(); b.classList.remove('on'); window.vkey(k, false); };
+    b.addEventListener('pointerdown', down); b.addEventListener('pointerup', up);
+    b.addEventListener('pointercancel', up); b.addEventListener('pointerleave', up);
+  });
+</script>
+
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js'));</script>
+</body></html>
